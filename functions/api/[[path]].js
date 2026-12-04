@@ -313,6 +313,13 @@ export async function onRequest(ctx) {
         await env.DB.prepare(`UPDATE reservations SET ${keys.map((k) => `${k} = ?`).join(', ')}, updated_at = datetime('now') WHERE id = ?`).bind(...keys.map((k) => upd[k]), r.id).run();
         return json({ ok: true });
       }
+      if ((m = sub.match(/^reservations\/(\d+)$/)) && method === 'DELETE') {
+        const r = await env.DB.prepare('SELECT status FROM reservations WHERE id = ?').bind(Number(m[1])).first();
+        if (!r) return err('Introuvable', 404);
+        if (r.status !== 'cancelled') return err('Annulez d’abord la réservation');
+        await env.DB.prepare('DELETE FROM reservations WHERE id = ?').bind(Number(m[1])).run();
+        return json({ ok: true });
+      }
       if (sub === 'settings' && method === 'GET') return json(cfg);
       if (sub === 'settings' && method === 'PUT') {
         const next = { ...cfg, ...body };
