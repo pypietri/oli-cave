@@ -63,7 +63,7 @@ h2{font-family:OliHand,cursive;font-weight:400;font-size:26px;margin:22px 0 8px}
 .seg button{flex:1;padding:9px 0;font-weight:600;font-size:14px}
 .seg button.on{background:var(--ink);color:var(--paper)}
 .planbox{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:8px;overflow:auto}
-svg{display:block;width:100%;min-width:740px;height:auto;touch-action:pan-x pan-y}
+svg{display:block;width:100%;height:auto;touch-action:pan-y}
 .planbox.edit svg{touch-action:none}
 .tbl rect,.tbl circle{fill:#f4efe5;stroke:#570724;stroke-width:2}
 .tbl.busy rect,.tbl.busy circle{fill:#570724}
@@ -73,6 +73,10 @@ svg{display:block;width:100%;min-width:740px;height:auto;touch-action:pan-x pan-
 .tbl.comptoir rect{fill:#e8dcc4}
 .tbl text{font:600 20px var(--sans);fill:#570724;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 .hint{font-size:13px;color:var(--soft);margin:8px 2px}
+.chip{border:1.5px solid var(--line);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;background:var(--card)}
+.pchip{display:block;width:100%;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:6px;font-size:14px}
+.pchip span{float:right;color:var(--soft);font-weight:600}
+.pchip.on{border-color:#2f6b3a;box-shadow:0 0 0 2px #2f6b3a}
 .login{max-width:360px;margin:12vh auto 0;padding:0 20px;text-align:center}
 .login .brand{font-size:64px;color:var(--ink);margin-bottom:24px}
 .msg{color:var(--bad);font-size:14px;min-height:1.2em;margin-top:8px}
@@ -129,8 +133,10 @@ input[type=range]{accent-color:#570724;padding:0;border:0;background:none}
         <button data-z="salle" class="on">Salle</button><button data-z="terrasse">Terrasse</button>
       </div>
       <div class="f"><label>Voir le plan à <b id="atLbl"></b></label><input type="range" id="at" min="1020" max="1440" step="15" value="1200"></div>
-      <div class="planbox"><svg id="plan" viewBox="0 0 960 540"></svg></div>
+      <div class="planbox"><svg id="plan" viewBox="0 0 960 500"></svg></div>
+      <p class="hint" id="planLegend" style="text-align:center"></p>
       <p class="hint" id="planHint">Touchez une réservation dans « Service » puis une table ici pour l’y placer. En bordeaux : table occupée à l’heure choisie.</p>
+      <div id="planList"></div>
       <div style="display:flex;gap:8px;margin-top:10px">
         <button class="btn ghost" id="editPlan">Modifier le plan</button>
         <button class="btn hidden" id="savePlan">Enregistrer le plan</button>
@@ -278,65 +284,109 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 async function patch(r, body) { try { await api(`admin/reservations/${r.id}`, { method: 'PATCH', body: JSON.stringify(body) }); await load(); } catch (e) { toast(e.message); } }
 
 // ---------- plan ----------
+const ROOM = '<path d="M24 44 L928 59 L935 456 L316 456 L268 419 L264 355 L24 366 Z" fill="#fbf8f2" stroke="rgba(87,7,36,.35)" stroke-width="4" stroke-linejoin="round"/>' +
+  '<text x="40" y="30" font-size="14" fill="rgba(87,7,36,.55)">fond · comptoir</text><text x="600" y="48" font-size="14" fill="rgba(87,7,36,.55)">banquette</text>' +
+  '<text x="620" y="478" text-anchor="middle" font-size="14" fill="rgba(87,7,36,.55)">vitrines bouteilles</text><text x="948" y="260" font-size="14" fill="rgba(87,7,36,.55)" transform="rotate(90 948 260)" text-anchor="middle">rue Moncey · entrée</text>';
 function setZone(z) { S.zone = z; $$('#zoneSeg button').forEach((b) => b.classList.toggle('on', b.dataset.z === z)); }
-$$('#zoneSeg button').forEach((b) => b.onclick = () => { setZone(b.dataset.z); drawPlan(); });
+$$('#zoneSeg button').forEach((b) => b.onclick = () => { setZone(b.dataset.z); S.editSel = null; drawPlan(); });
 $('#at').oninput = () => drawPlan();
+const zoneTables = () => S.tables.filter((t) => S.zone === 'terrasse' ? t.zone === 'terrasse' : t.zone !== 'terrasse');
+const seatsOf = (ids) => ids.reduce((a, id) => a + ((S.tables.find((t) => t.id === id) || {}).seats || 0), 0);
+function activeAt(at) { return S.day.reservations.filter((r) => ['confirmed', 'seated'].includes(r.status) && r.start_min <= at && r.start_min + r.duration > at && (S.zone === 'terrasse' ? r.zone === 'terrasse' : r.zone !== 'terrasse')); }
 function drawPlan() {
   if (!S.day) return;
   const at = Number($('#at').value); $('#atLbl').textContent = fmt(at).replace(':', 'h');
   const day = S.day.day || { open: '17:00', close: '24:00' }; $('#at').min = toMin(day.open); $('#at').max = toMin(day.close) - 15;
-  const live = S.day.reservations.filter((r) => ['confirmed', 'seated'].includes(r.status));
   const busy = new Map();
-  live.forEach((r) => { if (r.start_min <= at && r.start_min + r.duration > at) r.table_ids.forEach((t) => busy.set(t, r)); });
+  S.day.reservations.filter((r) => ['confirmed', 'seated'].includes(r.status) && r.start_min <= at && r.start_min + r.duration > at).forEach((r) => r.table_ids.forEach((t) => busy.set(t, r)));
   const sel = S.day.reservations.find((r) => r.id === S.sel);
-  const zt = S.tables.filter((t) => S.zone === 'terrasse' ? t.zone === 'terrasse' : t.zone !== 'terrasse');
   const svg = $('#plan');
-  svg.innerHTML = S.zone === 'salle' ? '<path d="M10 10 H950 V530 H10 Z" fill="none" stroke="rgba(87,7,36,.25)" stroke-width="3"/><text x="480" y="520" text-anchor="middle" font-size="13" fill="rgba(87,7,36,.5)">vitrines · rue Moncey</text>' : '<text x="480" y="30" text-anchor="middle" font-size="13" fill="rgba(87,7,36,.5)">terrasse</text>';
-  zt.forEach((t) => {
-    const r = busy.get(t.id), mine = sel && sel.table_ids.includes(t.id);
+  const vert = $('.planbox').clientWidth < 620; S.vert = vert;
+  svg.setAttribute('viewBox', vert ? '0 0 500 970' : '0 0 960 500');
+  svg.innerHTML = '<g id="pg"' + (vert ? ' transform="translate(500 0) rotate(90)"' : '') + '>' + (S.zone === 'salle' ? ROOM : '<rect x="20" y="20" width="920" height="420" rx="20" fill="#fbf8f2" stroke="rgba(87,7,36,.25)" stroke-width="3" stroke-dasharray="10 8"/><text x="480" y="470" text-anchor="middle" font-size="14" fill="rgba(87,7,36,.55)">terrasse · rue Moncey</text>') + '</g>';
+  const pg = $('#pg');
+  if (vert) pg.querySelectorAll(':scope > text').forEach((tx) => tx.remove());
+  $('#planLegend').textContent = vert && S.zone === 'salle' ? '↑ fond · comptoir      ↓ entrée rue Moncey      → banquette      ← vitrines' : '';
+  zoneTables().forEach((t) => {
+    const r = busy.get(t.id), mine = sel && sel.table_ids.includes(t.id), picked = S.edit && S.editSel === t.id;
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    g.setAttribute('class', `tbl ${t.zone} ${mine ? 'mine' : r ? 'busy' : ''}`);
+    g.setAttribute('class', `tbl ${t.zone} ${picked || mine ? 'mine' : r && !S.edit ? 'busy' : ''}`);
     const ty = S.zone === 'terrasse' ? t.y - 360 : t.y;
     g.setAttribute('transform', `translate(${t.x + t.w / 2} ${ty + t.h / 2}) rotate(${t.rot || 0})`);
     g.innerHTML = (t.shape === 'round' ? `<circle r="${t.w / 2}"/>` : `<rect x="${-t.w / 2}" y="${-t.h / 2}" width="${t.w}" height="${t.h}" rx="10"/>`) +
-      `<text y="-11">${esc(t.label)}</text><text y="13" style="font-weight:400;font-size:15px">${r && !mine ? esc(r.name.split(' ')[0]).slice(0, 9) : t.seats + ' pl.'}</text>`;
-    g.style.cursor = 'pointer';
-    g.dataset.id = t.id;
-    if (!S.edit) g.onclick = () => assign(t);
-    else enableDrag(g, t);
-    svg.appendChild(g);
+      `<text y="-11">${esc(t.label)}</text><text y="13" style="font-weight:400;font-size:15px">${r && !mine && !S.edit ? esc(r.name.split(' ')[0]).slice(0, 9) : t.seats + ' pl.'}</text>`;
+    g.style.cursor = 'pointer'; g.dataset.id = t.id;
+    if (!S.edit) g.onclick = () => tapTable(t, busy.get(t.id)); else enableDrag(g, t);
+    if (vert) g.querySelectorAll('text').forEach((tx) => tx.setAttribute('transform', `rotate(${-90 - (t.rot || 0)})`));
+    pg.appendChild(g);
   });
-  $('#planHint').textContent = S.edit ? 'Faites glisser les tables. Modifiez les places ci-dessous, puis enregistrez.' : sel ? `Placement de ${sel.name} (${sel.party} pers., ${sel.time}) : touchez une ou plusieurs tables.` : 'Touchez une réservation dans « Service » (bouton Table) puis une table ici. En bordeaux : table occupée à l’heure choisie.';
+  $('#planHint').textContent = S.edit ? 'Touchez une table pour la régler, faites-la glisser pour la déplacer. Collez deux tables côte à côte pour les assembler.' : sel ? `${sel.name} · ${sel.party} pers. à ${sel.time.replace(':', 'h')} : touchez les tables à lui donner (plusieurs = tables assemblées).` : 'Choisissez une résa ci-dessous (ou touchez une table occupée), puis touchez les tables.';
+  renderPlanList(at);
+  if (S.edit) renderTblEdit();
 }
-async function assign(t) {
+function renderPlanList(at) {
+  const box = $('#planList'); if (S.edit) { box.innerHTML = ''; return; }
+  const list = activeAt(at).sort((a, b) => (a.table_ids.length ? 1 : 0) - (b.table_ids.length ? 1 : 0) || a.start_min - b.start_min);
+  const todo = list.filter((r) => !r.table_ids.length).length;
+  box.innerHTML = `<div class="row1" style="margin:12px 0 6px"><b>${list.length} table${list.length > 1 ? 's' : ''} en cours · ${todo} à placer</b>${todo ? '<button class="chip" id="autoPlace">Placer auto</button>' : ''}</div>` +
+    list.map((r) => { const s = seatsOf(r.table_ids); const warn = r.table_ids.length && s < r.party;
+      return `<button class="pchip ${r.id === S.sel ? 'on' : ''}" data-id="${r.id}"><b>${r.time.replace(':', 'h')}</b> ${esc(r.name)} · ${r.party}p <span>${r.table_ids.length ? r.table_ids.map((id) => (S.tables.find((t) => t.id === id) || {}).label || id).join('+') + (warn ? ` ⚠ ${s} pl.` : '') : 'à placer'}</span></button>`; }).join('') +
+    (S.sel ? '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn ghost" id="freeT">Libérer ses tables</button><button class="btn ghost" id="unsel">Terminé</button></div>' : '');
+  box.querySelectorAll('.pchip').forEach((b) => b.onclick = () => { S.sel = S.sel === Number(b.dataset.id) ? null : Number(b.dataset.id); drawPlan(); });
+  if ($('#freeT')) $('#freeT').onclick = () => { const r = S.day.reservations.find((x) => x.id === S.sel); if (r) patch(r, { table_ids: [] }); };
+  if ($('#unsel')) $('#unsel').onclick = () => { S.sel = null; drawPlan(); };
+  if ($('#autoPlace')) $('#autoPlace').onclick = () => autoPlace(at);
+}
+async function tapTable(t, occupant) {
   const sel = S.day.reservations.find((r) => r.id === S.sel);
-  if (!sel) { toast('Choisissez d’abord une réservation (bouton « Table »)'); return; }
+  if (!sel) { if (occupant) { S.sel = occupant.id; drawPlan(); } else toast('Choisissez d’abord une résa dans la liste'); return; }
+  if (occupant && occupant.id !== sel.id) { if (!confirm(`${t.label} est occupée par ${occupant.name}. La lui retirer ?`)) return; await api(`admin/reservations/${occupant.id}`, { method: 'PATCH', body: JSON.stringify({ table_ids: occupant.table_ids.filter((x) => x !== t.id) }) }); }
   const ids = sel.table_ids.includes(t.id) ? sel.table_ids.filter((x) => x !== t.id) : [...sel.table_ids, t.id];
   await patch(sel, { table_ids: ids });
 }
+async function autoPlace(at) {
+  const tables = zoneTables().filter((t) => t.zone !== 'comptoir');
+  const used = new Set(); activeAt(at).forEach((r) => r.table_ids.forEach((id) => used.add(id)));
+  const todo = activeAt(at).filter((r) => !r.table_ids.length).sort((a, b) => b.party - a.party);
+  let n = 0;
+  for (const r of todo) {
+    const free = tables.filter((t) => !used.has(t.id)).sort((a, b) => a.seats - b.seats);
+    let pick = free.find((t) => t.seats >= r.party);
+    let ids = pick ? [pick.id] : [];
+    if (!pick) { const big = [...free].sort((a, b) => b.seats - a.seats); let s = 0; for (const t of big) { if (s >= r.party) break; ids.push(t.id); s += t.seats; } if (s < r.party) continue; }
+    ids.forEach((id) => used.add(id));
+    await api(`admin/reservations/${r.id}`, { method: 'PATCH', body: JSON.stringify({ table_ids: ids }) }); n++;
+  }
+  toast(n ? `${n} résa${n > 1 ? 's' : ''} placée${n > 1 ? 's' : ''}` : 'Plus de table libre'); await load();
+}
 function enableDrag(g, t) {
-  const svg = $('#plan'); let start = null;
-  const pt = (e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
-  g.onpointerdown = (e) => { start = { p: pt(e), x: t.x, y: t.y }; g.setPointerCapture(e.pointerId); };
-  g.onpointermove = (e) => { if (!start) return; const p = pt(e); t.x = Math.round((start.x + p.x - start.p.x) / 5) * 5; t.y = Math.round((start.y + p.y - start.p.y) / 5) * 5; const ty = S.zone === 'terrasse' ? t.y - 360 : t.y; g.setAttribute('transform', `translate(${t.x + t.w / 2} ${ty + t.h / 2}) rotate(${t.rot || 0})`); };
-  g.onpointerup = () => { start = null; };
+  const svg = $('#plan'); let start = null, moved = false;
+  const pt = (e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform($('#pg').getScreenCTM().inverse()); };
+  g.onpointerdown = (e) => { start = { p: pt(e), x: t.x, y: t.y }; moved = false; g.setPointerCapture(e.pointerId); };
+  g.onpointermove = (e) => { if (!start) return; const p = pt(e); const dx = p.x - start.p.x, dy = p.y - start.p.y; if (Math.abs(dx) + Math.abs(dy) > 4) moved = true; t.x = Math.round((start.x + dx) / 5) * 5; t.y = Math.round((start.y + dy) / 5) * 5; const ty = S.zone === 'terrasse' ? t.y - 360 : t.y; g.setAttribute('transform', `translate(${t.x + t.w / 2} ${ty + t.h / 2}) rotate(${t.rot || 0})`); };
+  g.onpointerup = () => { start = null; S.editSel = t.id; drawPlan(); };
 }
 $('#editPlan').onclick = () => {
-  S.edit = !S.edit; $('.planbox').classList.toggle('edit', S.edit); $('#editPlan').textContent = S.edit ? 'Annuler' : 'Modifier le plan'; $('#savePlan').classList.toggle('hidden', !S.edit); $('#tblEdit').classList.toggle('hidden', !S.edit);
+  S.edit = !S.edit; S.editSel = null; $('.planbox').classList.toggle('edit', S.edit); $('#editPlan').textContent = S.edit ? 'Annuler' : 'Modifier le plan'; $('#savePlan').classList.toggle('hidden', !S.edit); $('#tblEdit').classList.toggle('hidden', !S.edit);
   if (!S.edit) return load();
-  renderTblEdit(); drawPlan();
+  S.tables = JSON.parse(JSON.stringify(S.tables)); drawPlan();
 };
 function renderTblEdit() {
-  const box = $('#tblEdit');
-  box.innerHTML = S.tables.map((t, i) => `<div class="grid2" style="grid-template-columns:1.2fr 1fr .8fr .9fr 36px;gap:6px;margin-bottom:6px">
-    <input value="${esc(t.label)}" data-i="${i}" data-k="label"><select data-i="${i}" data-k="zone">${['salle', 'comptoir', 'terrasse'].map((z) => `<option ${t.zone === z ? 'selected' : ''}>${z}</option>`).join('')}</select>
-    <input type="number" value="${t.seats}" data-i="${i}" data-k="seats" min="1"><select data-i="${i}" data-k="shape"><option value="rect" ${t.shape === 'rect' ? 'selected' : ''}>carrée</option><option value="round" ${t.shape === 'round' ? 'selected' : ''}>ronde</option></select>
-    <button data-del="${i}" style="font-size:20px">×</button></div>`).join('') + '<button class="btn ghost" id="addTbl">+ Ajouter une table</button>';
-  box.querySelectorAll('[data-k]').forEach((el) => el.onchange = () => { const t = S.tables[el.dataset.i]; t[el.dataset.k] = el.dataset.k === 'seats' ? Number(el.value) : el.value; drawPlan(); });
-  box.querySelectorAll('[data-del]').forEach((el) => el.onclick = () => { S.tables.splice(Number(el.dataset.del), 1); renderTblEdit(); drawPlan(); });
-  $('#addTbl').onclick = () => { const n = S.tables.length + 1; S.tables.push({ id: 'X' + Date.now().toString(36), label: 'N' + n, zone: S.zone === 'terrasse' ? 'terrasse' : 'salle', seats: 2, x: 460, y: S.zone === 'terrasse' ? 600 : 240, w: 60, h: 60, shape: 'rect', rot: 0 }); renderTblEdit(); drawPlan(); };
+  const box = $('#tblEdit'); const t = S.tables.find((x) => x.id === S.editSel);
+  const tot = S.tables.filter((x) => x.zone !== 'terrasse').reduce((a, x) => a + x.seats, 0), terr = S.tables.filter((x) => x.zone === 'terrasse').reduce((a, x) => a + x.seats, 0);
+  box.innerHTML = `<p class="hint">Places au plan : <b>${tot}</b> dedans · <b>${terr}</b> terrasse</p>` + (t ? `<div class="stat" style="padding:12px">
+    <div class="grid2"><div class="f"><label>Nom</label><input data-k="label" value="${esc(t.label)}"></div><div class="f"><label>Places</label><input type="number" min="1" data-k="seats" value="${t.seats}"></div>
+    <div class="f"><label>Zone</label><select data-k="zone">${['salle', 'comptoir', 'terrasse'].map((z) => `<option ${t.zone === z ? 'selected' : ''}>${z}</option>`).join('')}</select></div>
+    <div class="f"><label>Forme</label><select data-k="shape"><option value="rect" ${t.shape === 'rect' ? 'selected' : ''}>carrée / rect.</option><option value="round" ${t.shape === 'round' ? 'selected' : ''}>ronde</option></select></div>
+    <div class="f"><label>Largeur</label><input type="number" step="5" data-k="w" value="${t.w}"></div><div class="f"><label>Hauteur</label><input type="number" step="5" data-k="h" value="${t.h}"></div>
+    <div class="f"><label>Rotation (°)</label><input type="number" step="5" data-k="rot" value="${t.rot || 0}"></div><div class="f" style="display:flex;align-items:flex-end;gap:6px"><button class="btn ghost" id="dupT" style="margin:0">Dupliquer</button></div></div>
+    <button class="btn ghost" id="delT" style="color:var(--bad)">Supprimer cette table</button></div>` : '<p class="hint">Touchez une table pour la régler.</p>') + '<button class="btn ghost" id="addTbl">+ Ajouter une table</button>';
+  box.querySelectorAll('[data-k]').forEach((el) => el.onchange = () => { t[el.dataset.k] = ['seats', 'w', 'h', 'rot'].includes(el.dataset.k) ? Number(el.value) : el.value; if (el.dataset.k === 'label') t.label = el.value || t.id; drawPlan(); });
+  if ($('#delT')) $('#delT').onclick = () => { S.tables = S.tables.filter((x) => x.id !== t.id); S.editSel = null; drawPlan(); };
+  if ($('#dupT')) $('#dupT').onclick = () => { const c = { ...t, id: 'X' + Date.now().toString(36), label: t.label + "'", x: t.x + 20, y: t.y + 20 }; S.tables.push(c); S.editSel = c.id; drawPlan(); };
+  $('#addTbl').onclick = () => { const c = { id: 'X' + Date.now().toString(36), label: 'N' + (S.tables.length + 1), zone: S.zone === 'terrasse' ? 'terrasse' : 'salle', seats: 2, x: 460, y: S.zone === 'terrasse' ? 560 : 220, w: 70, h: 60, shape: 'rect', rot: 0 }; S.tables.push(c); S.editSel = c.id; drawPlan(); };
 }
-$('#savePlan').onclick = async () => { try { await api('admin/tables', { method: 'PUT', body: JSON.stringify(S.tables) }); toast('Plan enregistré'); S.edit = false; $('#editPlan').textContent = 'Modifier le plan'; $('#savePlan').classList.add('hidden'); $('#tblEdit').classList.add('hidden'); load(); } catch (e) { toast(e.message); } };
+$('#savePlan').onclick = async () => { try { await api('admin/tables', { method: 'PUT', body: JSON.stringify(S.tables) }); toast('Plan enregistré'); S.edit = false; S.editSel = null; $('.planbox').classList.remove('edit'); $('#editPlan').textContent = 'Modifier le plan'; $('#savePlan').classList.add('hidden'); $('#tblEdit').classList.add('hidden'); load(); } catch (e) { toast(e.message); } };
 
 // ---------- ajout / modif ----------
 $$('#srcSeg button').forEach((b) => b.onclick = () => { S.src = b.dataset.s; $$('#srcSeg button').forEach((x) => x.classList.toggle('on', x === b)); });
@@ -381,6 +431,7 @@ $('#saveSet').onclick = async () => {
   try { await api('admin/settings', { method: 'PUT', body: JSON.stringify(next) }); toast('Réglages enregistrés'); load(); } catch (e) { toast(e.message); }
 };
 $('#logout').onclick = async () => { await api('admin/logout', { method: 'POST' }).catch(() => {}); showLogin(); };
+window.addEventListener('resize', () => { clearTimeout(S.rz); S.rz = setTimeout(() => drawPlan(), 200); });
 boot().then(() => { if ($('#app').classList.contains('hidden')) showLogin(); });
 </script>
 </body>
