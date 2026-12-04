@@ -23,7 +23,12 @@ const DEFAULT_CONFIG = {
     6: { open: '17:00', close: '26:00', firstBooking: '17:00', lastBooking: '22:30' },
   },
   kitchen: { open: '19:00', close: '23:00' },
-  slotStep: 30,            // pas des créneaux proposés (min)
+  // services : résas entre first et last, la table est libérée à end
+  services: [
+    { label: '1er service', first: '19:00', last: '19:30', end: '21:00' },
+    { label: '2e service', first: '21:00', last: '21:45', end: '23:30' },
+  ],
+  slotStep: 15,            // pas des créneaux proposés (min)
   duration: 120,           // durée d'une table (min)
   capacity: { salle: 31, terrasse: 30 },
   terraceMonths: [4, 5, 6, 7, 8, 9, 10],
@@ -102,6 +107,19 @@ async function activeResas(env, date, excludeId = 0) {
 }
 const onlineCap = (cfg, zone) => Math.floor((cfg.capacity?.[zone] || 0) * (cfg.onlineShare ?? 1));
 
+function serviceList(cfg, day) {
+  if (Array.isArray(cfg.services) && cfg.services.length) return cfg.services;
+  return [{ label: 'Service', first: day.firstBooking || day.open, last: day.lastBooking || day.close, end: day.close }];
+}
+function serviceAt(cfg, day, start) {
+  const list = serviceList(cfg, day || {});
+  return list.find((sv) => start >= toMin(sv.first) - 60 && start < toMin(sv.end)) || null;
+}
+function durationFor(cfg, day, start) {
+  const sv = serviceAt(cfg, day, start);
+  if (sv) return Math.max(30, toMin(sv.end) - start);
+  return cfg.duration || 120;
+}
 async function availability(env, cfg, date, party) {
   const day = dayInfo(cfg, date);
   const now = parisNow();
@@ -111,16 +129,16 @@ async function availability(env, cfg, date, party) {
   const zones = ['salle', ...(terraceOpen(cfg, date) ? ['terrasse'] : [])];
   const maps = Object.fromEntries(zones.map((z) => [z, loadMap(resas, z)]));
   const slots = [];
-  const first = toMin(day.firstBooking || day.open), last = toMin(day.lastBooking || day.close);
-  const closeMin = toMin(day.close);
-  for (let s = first; s <= last; s += cfg.slotStep) {
-    if (diff === 0 && s < now.min + cfg.minNoticeMin) continue;
-    const dur = Math.min(cfg.duration, Math.max(30, closeMin - s));
-    const slot = { time: fmtMin(s) };
-    for (const z of zones) slot[z] = fits(maps[z], s, dur, party, onlineCap(cfg, z));
-    if (zones.some((z) => slot[z])) slots.push(slot);
+  for (const sv of serviceList(cfg, day)) {
+    for (let s = toMin(sv.first); s <= toMin(sv.last); s += cfg.slotStep || 15) {
+      if (diff === 0 && s < now.min + cfg.minNoticeMin) continue;
+      const dur = durationFor(cfg, day, s);
+      const slot = { time: fmtMin(s), service: sv.label };
+      for (const z of zones) slot[z] = fits(maps[z], s, dur, party, onlineCap(cfg, z));
+      if (zones.some((z) => slot[z])) slots.push(slot);
+    }
   }
-  return { date, open: true, terrace: zones.includes('terrasse'), slots };
+  return { date, open: true, terrace: zones.includes('terrasse'), services: serviceList(cfg, day).map((x) => x.label), slots };
 }
 
 // ---------- mails (Brevo) ----------
@@ -198,7 +216,7 @@ export async function onRequest(ctx) {
       const now = parisNow();
       const days = [];
       for (let i = 0; i <= cfg.horizonDays; i++) { const d = addDays(now.date, i); days.push({ date: d, open: !!dayInfo(cfg, d), terrace: terraceOpen(cfg, d) }); }
-      return json({ name: cfg.name, maxParty: cfg.maxPartyOnline, phone: cfg.phone, kitchen: cfg.kitchen, days });
+      return json({ name: cfg.name, maxParty: cfg.maxPartyOnline, phone: cfg.phone, kitchen: cfg.kitchen, address: cfg.address, services: cfg.services, days });
     }
     if (path === 'availability' && method === 'GET') {
       const date = url.searchParams.get('date'); const party = Math.max(1, Math.min(20, Number(url.searchParams.get('party')) || 2));
@@ -217,7 +235,7 @@ export async function onRequest(ctx) {
       const slot = av.slots.find((s) => s.time === body.time);
       if (!slot || !slot[zone]) return err('Ce créneau vient de partir, choisissez-en un autre.', 409);
       const day = dayInfo(cfg, date); const start = toMin(body.time);
-      const dur = Math.min(cfg.duration, Math.max(30, toMin(day.close) - start));
+      const dur = durationFor(cfg, day, start);
       const code = rnd(6).toUpperCase(), token = rnd(20);
       const ins = await env.DB.prepare(
         'INSERT INTO reservations (code, token, date, start_min, duration, party, zone, name, email, phone, note, newsletter, source) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)'
@@ -272,7 +290,7 @@ export async function onRequest(ctx) {
         const { results } = await env.DB.prepare('SELECT * FROM reservations WHERE date = ? ORDER BY start_min, id').bind(date).all();
         const tables = (await env.DB.prepare('SELECT * FROM tables WHERE active = 1 ORDER BY sort').all()).results;
         const day = dayInfo(cfg, date);
-        return json({ date, open: !!day, day, terrace: terraceOpen(cfg, date), capacity: cfg.capacity, onlineShare: cfg.onlineShare, reservations: results.map((r) => ({ ...r, time: fmtMin(r.start_min), table_ids: JSON.parse(r.table_ids || '[]'), token: undefined })), tables });
+        return json({ date, open: !!day, day, terrace: terraceOpen(cfg, date), services: serviceList(cfg, day || cfg.days[5]), capacity: cfg.capacity, onlineShare: cfg.onlineShare, reservations: results.map((r) => ({ ...r, time: fmtMin(r.start_min), table_ids: JSON.parse(r.table_ids || '[]'), token: undefined })), tables });
       }
       if (sub === 'week' && method === 'GET') {
         const from = url.searchParams.get('from') || parisNow().date; const to = addDays(from, 13);
@@ -283,7 +301,7 @@ export async function onRequest(ctx) {
         const date = body.date, party = Number(body.party), zone = ['salle', 'terrasse'].includes(body.zone) ? body.zone : 'salle';
         if (!isDate(date) || !party || !body.time || !clean(body.name)) return err('Date, heure, couverts et nom obligatoires');
         const start = toMin(body.time); const day = dayInfo(cfg, date) || cfg.days[5];
-        const dur = Number(body.duration) || Math.min(cfg.duration, Math.max(30, toMin(day.close) - start));
+        const dur = Number(body.duration) || durationFor(cfg, day, start);
         const code = rnd(6).toUpperCase(), token = rnd(20);
         const others = await activeResas(env, date);
         const over = !fits(loadMap(others, zone), start, dur, party, cfg.capacity?.[zone] || 0);
@@ -302,7 +320,7 @@ export async function onRequest(ctx) {
         const upd = {};
         if (body.status && ['confirmed', 'seated', 'done', 'noshow', 'cancelled'].includes(body.status)) upd.status = body.status;
         if (Array.isArray(body.table_ids)) upd.table_ids = JSON.stringify(body.table_ids.map(String).slice(0, 10));
-        if (body.time) upd.start_min = toMin(body.time);
+        if (body.time) { upd.start_min = toMin(body.time); if (!body.duration) upd.duration = durationFor(cfg, dayInfo(cfg, body.date || r.date) || cfg.days[5], upd.start_min); }
         if (body.date && isDate(body.date)) upd.date = body.date;
         if (body.party) upd.party = Math.max(1, Number(body.party));
         if (body.duration) upd.duration = Math.max(15, Number(body.duration));
