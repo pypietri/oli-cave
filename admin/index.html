@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Olì · service</title>
+<meta name="theme-color" content="#570724">
+<link rel="icon" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Olì service">
+<style>
+@font-face{font-family:OliHand;src:url(/JustBreathe.woff) format("woff");font-display:swap}
+:root{--paper:#f4efe5;--card:#fffdf9;--ink:#570724;--soft:rgba(87,7,36,.6);--line:rgba(87,7,36,.15);--ok:#2f6b3a;--warn:#b5651d;--bad:#a01c1c;--sans:-apple-system,BlinkMacSystemFont,"Inter","Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;font-size:15px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--ink)}
+.hidden{display:none!important}
+.top{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--paper);padding:calc(env(safe-area-inset-top) + 10px) 14px 0}
+.row1{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{font-family:OliHand,cursive;font-size:30px;line-height:1}
+.datenav{display:flex;align-items:center;gap:4px}
+.datenav button{width:36px;height:36px;border-radius:50%;font-size:20px}
+.datenav label{position:relative;font-weight:600;font-size:15px;padding:6px 8px;min-width:118px;text-align:center}
+.datenav input{position:absolute;inset:0;opacity:0;width:100%;height:100%;padding:0;border:0;color-scheme:dark}
+.tabs{display:flex;gap:4px;margin-top:8px}
+.tabs button{flex:1;padding:10px 0 12px;font-weight:600;opacity:.6;border-bottom:3px solid transparent}
+.tabs button.on{opacity:1;border-color:var(--paper)}
+.wrap{max-width:900px;margin:0 auto;padding:14px 14px 110px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px}
+.stat b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--soft)}
+.bars{display:flex;align-items:flex-end;gap:3px;height:64px;margin:14px 0 4px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:8px}
+.bar{flex:1;background:var(--ink);border-radius:3px 3px 0 0;min-height:2px;position:relative}
+.bar.full{background:var(--bad)}
+.barlbl{display:flex;justify-content:space-between;font-size:11px;color:var(--soft);padding:0 8px}
+h2{font-family:OliHand,cursive;font-weight:400;font-size:26px;margin:22px 0 8px}
+.res{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px;display:grid;grid-template-columns:58px 1fr auto;gap:10px;align-items:start}
+.res.sel{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+.res .t{font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
+.res .n{font-weight:600}
+.res .meta{font-size:13px;color:var(--soft);margin-top:2px;line-height:1.4}
+.res .p{font-size:20px;font-weight:700;text-align:right}
+.res.cancelled,.res.noshow,.res.done{opacity:.45}
+.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:6px;padding:2px 6px;margin-right:4px;background:var(--line)}
+.tag.seated{background:var(--ok);color:#fff}.tag.noshow{background:var(--bad);color:#fff}.tag.cancelled{background:#999;color:#fff}.tag.terrasse{background:#e8dcc4}
+.acts{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.acts button{border:1.5px solid var(--line);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;background:var(--paper)}
+.acts button.pri{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.fab{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom) + 18px);background:var(--ink);color:var(--paper);border-radius:999px;padding:16px 22px;font-weight:700;box-shadow:0 8px 24px rgba(87,7,36,.35);z-index:6}
+.sheet{position:fixed;inset:0;background:rgba(40,0,15,.45);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet .in{background:var(--paper);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);max-height:92svh;overflow:auto}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.f label{display:block;font-size:12px;color:var(--soft);margin:0 0 4px 2px}
+.f{margin-bottom:10px}
+.btn{width:100%;background:var(--ink);color:var(--paper);border-radius:999px;padding:14px;font-weight:700;margin-top:6px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{flex:1;padding:9px 0;font-weight:600;font-size:14px}
+.seg button.on{background:var(--ink);color:var(--paper)}
+.planbox{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:8px;overflow:auto}
+svg{display:block;width:100%;min-width:740px;height:auto;touch-action:pan-x pan-y}
+.planbox.edit svg{touch-action:none}
+.tbl rect,.tbl circle{fill:#f4efe5;stroke:#570724;stroke-width:2}
+.tbl.busy rect,.tbl.busy circle{fill:#570724}
+.tbl.busy text{fill:#f4efe5}
+.tbl.mine rect,.tbl.mine circle{fill:#2f6b3a;stroke:#2f6b3a}
+.tbl.mine text{fill:#fff}
+.tbl.comptoir rect{fill:#e8dcc4}
+.tbl text{font:600 20px var(--sans);fill:#570724;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.hint{font-size:13px;color:var(--soft);margin:8px 2px}
+.login{max-width:360px;margin:12vh auto 0;padding:0 20px;text-align:center}
+.login .brand{font-size:64px;color:var(--ink);margin-bottom:24px}
+.msg{color:var(--bad);font-size:14px;min-height:1.2em;margin-top:8px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:20}
+.set h3{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);margin:20px 0 10px}
+.dayrow{display:grid;grid-template-columns:64px 1fr 1fr;gap:8px;align-items:center;margin-bottom:6px}
+.dayrow input{min-width:0;padding:9px 8px}
+input[type=range]{accent-color:#570724;padding:0;border:0;background:none}
+.dayrow input[type=checkbox]{width:22px;height:22px;accent-color:#570724}
+.dayrow label{font-weight:600}
+</style>
+</head>
+<body>
+<div id="login" class="login hidden">
+  <div class="brand">Olì</div>
+  <div class="f"><select id="lu"></select></div>
+  <div class="f"><input id="lp" type="password" placeholder="Mot de passe" autocomplete="current-password"></div>
+  <button class="btn" id="lgo">Entrer</button>
+  <p class="msg" id="lmsg"></p>
+</div>
+
+<div id="app" class="hidden">
+  <div class="top">
+    <div class="row1">
+      <div class="brand">Olì</div>
+      <div class="datenav">
+        <button id="prev" aria-label="jour précédent">‹</button>
+        <label><span id="dateLbl"></span><input type="date" id="date"></label>
+        <button id="next" aria-label="jour suivant">›</button>
+      </div>
+    </div>
+    <div class="tabs">
+      <button data-tab="service" class="on">Service</button>
+      <button data-tab="plan">Plan</button>
+      <button data-tab="reglages">Réglages</button>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <section id="t-service">
+      <div class="stats">
+        <div class="stat"><b id="sCov">0</b><span>couverts réservés</span></div>
+        <div class="stat"><b id="sRes">0</b><span>réservations</span></div>
+        <div class="stat"><b id="sPeak">0</b><span>pic / <span id="sCap">31</span> places</span></div>
+      </div>
+      <div class="bars" id="bars"></div>
+      <div class="barlbl"><span id="bFrom">17h</span><span id="bTo">00h</span></div>
+      <p class="hint" id="closed"></p>
+      <div id="list"></div>
+    </section>
+
+    <section id="t-plan" class="hidden">
+      <div class="seg" id="zoneSeg" style="margin-bottom:10px">
+        <button data-z="salle" class="on">Salle</button><button data-z="terrasse">Terrasse</button>
+      </div>
+      <div class="f"><label>Voir le plan à <b id="atLbl"></b></label><input type="range" id="at" min="1020" max="1440" step="15" value="1200"></div>
+      <div class="planbox"><svg id="plan" viewBox="0 0 960 540"></svg></div>
+      <p class="hint" id="planHint">Touchez une réservation dans « Service » puis une table ici pour l’y placer. En bordeaux : table occupée à l’heure choisie.</p>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="btn ghost" id="editPlan">Modifier le plan</button>
+        <button class="btn hidden" id="savePlan">Enregistrer le plan</button>
+      </div>
+      <div id="tblEdit" class="hidden" style="margin-top:12px"></div>
+    </section>
+
+    <section id="t-reglages" class="hidden set">
+      <h3>Capacité</h3>
+      <div class="grid2">
+        <div class="f"><label>Couverts salle</label><input type="number" id="cSalle" min="0"></div>
+        <div class="f"><label>Couverts terrasse</label><input type="number" id="cTerr" min="0"></div>
+        <div class="f"><label>% réservable en ligne</label><input type="number" id="cShare" min="0" max="100"></div>
+        <div class="f"><label>Max personnes en ligne</label><input type="number" id="cMax" min="1"></div>
+        <div class="f"><label>Durée d’une table (min)</label><input type="number" id="cDur" step="15"></div>
+        <div class="f"><label>Pas des créneaux (min)</label><input type="number" id="cStep" step="15"></div>
+        <div class="f"><label>Délai minimum (min)</label><input type="number" id="cNotice" step="15"></div>
+        <div class="f"><label>Réservable jusqu’à (jours)</label><input type="number" id="cHor"></div>
+      </div>
+      <div class="f"><label>Réservations en ligne ouvertes à partir du</label><input type="date" id="cFrom"></div>
+      <div class="f"><label>Mois de terrasse (ex. 4,5,6,7,8,9,10)</label><input id="cTm"></div>
+      <h3>Jours et créneaux réservables</h3>
+      <div class="dayrow" style="font-size:12px;color:var(--soft)"><span></span><span>1re résa</span><span>dernière résa</span></div>
+      <div id="daysEd"></div>
+      <h3>Fermetures exceptionnelles / privatisations</h3>
+      <div class="f"><input id="cClos" placeholder="2027-05-01, 2027-08-15"></div>
+      <h3>Notifications</h3>
+      <div class="f"><label>E-mails prévenus à chaque résa (séparés par des virgules)</label><input id="cNotif"></div>
+      <div class="f"><label>Téléphone affiché</label><input id="cPhone"></div>
+      <button class="btn" id="saveSet">Enregistrer les réglages</button>
+      <h3>Clients</h3>
+      <a class="btn ghost" style="display:block;text-align:center;text-decoration:none" href="/api/admin/clients.csv">Exporter le fichier clients (CSV)</a>
+      <button class="btn ghost" id="logout" style="margin-top:20px">Se déconnecter (<span id="who"></span>)</button>
+    </section>
+  </div>
+  <button class="fab" id="add">+ Réservation</button>
+</div>
+
+<div class="sheet hidden" id="sheet"><div class="in">
+  <h2 id="shTitle" style="margin-top:0">Nouvelle réservation</h2>
+  <div class="seg f" id="srcSeg"><button data-s="phone" class="on">Téléphone</button><button data-s="walkin">Sans résa</button></div>
+  <div class="grid2">
+    <div class="f"><label>Jour</label><input type="date" id="fDate"></div>
+    <div class="f"><label>Heure</label><input type="time" id="fTime" step="900"></div>
+    <div class="f"><label>Couverts</label><input type="number" id="fParty" min="1" value="2" inputmode="numeric"></div>
+    <div class="f"><label>Zone</label><select id="fZone"><option value="salle">Salle</option><option value="terrasse">Terrasse</option></select></div>
+  </div>
+  <div class="f"><label>Nom</label><input id="fName"></div>
+  <div class="grid2">
+    <div class="f"><label>Téléphone</label><input id="fPhone" type="tel"></div>
+    <div class="f"><label>E-mail</label><input id="fEmail" type="email"></div>
+  </div>
+  <div class="f"><label>Note client</label><input id="fNote"></div>
+  <div class="f"><label>Note interne</label><input id="fStaff"></div>
+  <label class="f" style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="fMail" style="width:20px;height:20px"> Envoyer la confirmation par e-mail</label>
+  <p class="msg" id="fMsg"></p>
+  <button class="btn" id="fSave">Enregistrer</button>
+  <button class="btn ghost" id="fClose">Fermer</button>
+</div></div>
+
+<script>
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const api = async (p, o = {}) => { const r = await fetch('/api/' + p, { headers: { 'content-type': 'application/json' }, credentials: 'same-origin', ...o }); const j = await r.json().catch(() => ({})); if (r.status === 401 && p !== 'admin/login') { showLogin(); throw new Error('Connexion requise'); } if (!r.ok) throw new Error(j.error || 'Erreur'); return j; };
+const toast = (t) => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); };
+const toMin = (s) => { const [h, m] = s.split(':').map(Number); return h * 60 + (m || 0); };
+const fmt = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const shift = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const S = { date: today(), day: null, sel: null, zone: 'salle', edit: false, tables: [], src: 'phone', editing: null, cfg: null };
+const LBL = { confirmed: 'Confirmée', seated: 'Arrivée', done: 'Partie', noshow: 'No-show', cancelled: 'Annulée' };
+const SRC = { web: 'en ligne', phone: 'tél.', walkin: 'sans résa', admin: 'admin' };
+
+async function boot() {
+  try { const me = await api('admin/me'); $('#who').textContent = me.user; showApp(); }
+  catch { }
+}
+function showLogin() {
+  $('#app').classList.add('hidden'); $('#login').classList.remove('hidden');
+  const users = ['romain', 'pierre-yves']; $('#lu').innerHTML = users.map((u) => `<option>${u}</option>`).join('');
+}
+$('#lgo').onclick = async () => {
+  try { await api('admin/login', { method: 'POST', body: JSON.stringify({ user: $('#lu').value, password: $('#lp').value }) }); $('#who').textContent = $('#lu').value; showApp(); }
+  catch (e) { $('#lmsg').textContent = e.message; }
+};
+$('#lp').onkeydown = (e) => { if (e.key === 'Enter') $('#lgo').click(); };
+function setDateLbl() { const t = today(), d = S.date; $('#dateLbl').textContent = d === t ? "Aujourd'hui" : d === shift(t, 1) ? 'Demain' : new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }); }
+function showApp() { $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); $('#date').value = S.date; load(); }
+
+$('#prev').onclick = () => { S.date = shift(S.date, -1); $('#date').value = S.date; load(); };
+$('#next').onclick = () => { S.date = shift(S.date, 1); $('#date').value = S.date; load(); };
+$('#date').onchange = () => { S.date = $('#date').value || today(); load(); };
+$$('.tabs button').forEach((b) => b.onclick = () => { $$('.tabs button').forEach((x) => x.classList.toggle('on', x === b)); ['service', 'plan', 'reglages'].forEach((t) => $('#t-' + t).classList.toggle('hidden', t !== b.dataset.tab)); $('#add').classList.toggle('hidden', b.dataset.tab === 'reglages'); if (b.dataset.tab === 'reglages') loadSettings(); if (b.dataset.tab === 'plan') drawPlan(); });
+
+async function load() {
+  setDateLbl();
+  const d = await api(`admin/day?date=${S.date}`);
+  S.day = d; S.tables = d.tables;
+  renderService(); drawPlan();
+}
+setInterval(() => { if (!document.hidden && !$('#app').classList.contains('hidden') && $('#sheet').classList.contains('hidden') && !S.edit) load().catch(() => {}); }, 30000);
+
+function renderService() {
+  const d = S.day, live = d.reservations.filter((r) => ['confirmed', 'seated', 'done'].includes(r.status));
+  $('#sCov').textContent = live.reduce((a, r) => a + r.party, 0);
+  $('#sRes').textContent = live.length;
+  const day = d.day || { open: '17:00', close: '24:00' };
+  const from = toMin(day.open), to = toMin(day.close);
+  const cap = d.capacity.salle;
+  $('#sCap').textContent = cap;
+  let peak = 0; const bars = [];
+  for (let t = from; t < to; t += 30) {
+    const load = live.filter((r) => r.zone === 'salle' && r.start_min <= t && r.start_min + r.duration > t).reduce((a, r) => a + r.party, 0);
+    peak = Math.max(peak, load); bars.push(load);
+  }
+  $('#sPeak').textContent = peak;
+  $('#bars').innerHTML = bars.map((v) => `<div class="bar ${v >= cap ? 'full' : ''}" style="height:${Math.min(100, (v / cap) * 100)}%" title="${v}"></div>`).join('');
+  $('#bFrom').textContent = fmt(from).replace(':00', 'h'); $('#bTo').textContent = fmt(to).replace(':00', 'h');
+  $('#closed').textContent = d.open ? '' : 'Jour fermé (réservations en ligne désactivées).';
+  const list = $('#list');
+  if (!d.reservations.length) { list.innerHTML = '<p class="hint">Aucune réservation pour ce jour.</p>'; return; }
+  list.innerHTML = '';
+  d.reservations.forEach((r) => {
+    const el = document.createElement('div');
+    el.className = `res ${r.status} ${S.sel === r.id ? 'sel' : ''}`;
+    const tb = r.table_ids.length ? ' · table ' + r.table_ids.join('+') : '';
+    el.innerHTML = `<div class="t">${r.time.replace(':', 'h')}</div>
+      <div><div class="n">${esc(r.name)}</div>
+      <div class="meta"><span class="tag ${r.status}">${LBL[r.status]}</span>${r.zone === 'terrasse' ? '<span class="tag terrasse">terrasse</span>' : ''}${SRC[r.source] || ''}${tb}
+      ${r.phone ? `<br><a href="tel:${esc(r.phone)}">${esc(r.phone)}</a>` : ''}${r.note ? `<br>« ${esc(r.note)} »` : ''}${r.staff_note ? `<br>🔒 ${esc(r.staff_note)}` : ''}</div></div>
+      <div class="p">${r.party}</div>
+      <div class="acts"></div>`;
+    const acts = el.querySelector('.acts');
+    const add = (txt, fn, pri) => { const b = document.createElement('button'); b.textContent = txt; if (pri) b.className = 'pri'; b.onclick = (e) => { e.stopPropagation(); fn(); }; acts.appendChild(b); };
+    if (r.status === 'confirmed') { add('Arrivés', () => patch(r, { status: 'seated' }), true); add('No-show', () => patch(r, { status: 'noshow' })); add('Annuler', () => confirm('Annuler ?') && patch(r, { status: 'cancelled' })); }
+    if (r.status === 'seated') add('Partis', () => patch(r, { status: 'done' }), true);
+    if (['noshow', 'cancelled', 'done', 'seated'].includes(r.status)) add('Rétablir', () => patch(r, { status: 'confirmed' }));
+    add('Table', () => { S.sel = r.id; S.zone = r.zone; $$('.tabs button')[1].click(); setZone(r.zone); $('#at').value = r.start_min; drawPlan(); });
+    add('Modifier', () => openSheet(r));
+    el.onclick = () => { S.sel = S.sel === r.id ? null : r.id; renderService(); };
+    list.appendChild(el);
+  });
+}
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+async function patch(r, body) { try { await api(`admin/reservations/${r.id}`, { method: 'PATCH', body: JSON.stringify(body) }); await load(); } catch (e) { toast(e.message); } }
+
+// ---------- plan ----------
+function setZone(z) { S.zone = z; $$('#zoneSeg button').forEach((b) => b.classList.toggle('on', b.dataset.z === z)); }
+$$('#zoneSeg button').forEach((b) => b.onclick = () => { setZone(b.dataset.z); drawPlan(); });
+$('#at').oninput = () => drawPlan();
+function drawPlan() {
+  if (!S.day) return;
+  const at = Number($('#at').value); $('#atLbl').textContent = fmt(at).replace(':', 'h');
+  const day = S.day.day || { open: '17:00', close: '24:00' }; $('#at').min = toMin(day.open); $('#at').max = toMin(day.close) - 15;
+  const live = S.day.reservations.filter((r) => ['confirmed', 'seated'].includes(r.status));
+  const busy = new Map();
+  live.forEach((r) => { if (r.start_min <= at && r.start_min + r.duration > at) r.table_ids.forEach((t) => busy.set(t, r)); });
+  const sel = S.day.reservations.find((r) => r.id === S.sel);
+  const zt = S.tables.filter((t) => S.zone === 'terrasse' ? t.zone === 'terrasse' : t.zone !== 'terrasse');
+  const svg = $('#plan');
+  svg.innerHTML = S.zone === 'salle' ? '<path d="M10 10 H950 V530 H10 Z" fill="none" stroke="rgba(87,7,36,.25)" stroke-width="3"/><text x="480" y="520" text-anchor="middle" font-size="13" fill="rgba(87,7,36,.5)">vitrines · rue Moncey</text>' : '<text x="480" y="30" text-anchor="middle" font-size="13" fill="rgba(87,7,36,.5)">terrasse</text>';
+  zt.forEach((t) => {
+    const r = busy.get(t.id), mine = sel && sel.table_ids.includes(t.id);
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('class', `tbl ${t.zone} ${mine ? 'mine' : r ? 'busy' : ''}`);
+    const ty = S.zone === 'terrasse' ? t.y - 360 : t.y;
+    g.setAttribute('transform', `translate(${t.x + t.w / 2} ${ty + t.h / 2}) rotate(${t.rot || 0})`);
+    g.innerHTML = (t.shape === 'round' ? `<circle r="${t.w / 2}"/>` : `<rect x="${-t.w / 2}" y="${-t.h / 2}" width="${t.w}" height="${t.h}" rx="10"/>`) +
+      `<text y="-11">${esc(t.label)}</text><text y="13" style="font-weight:400;font-size:15px">${r && !mine ? esc(r.name.split(' ')[0]).slice(0, 9) : t.seats + ' pl.'}</text>`;
+    g.style.cursor = 'pointer';
+    g.dataset.id = t.id;
+    if (!S.edit) g.onclick = () => assign(t);
+    else enableDrag(g, t);
+    svg.appendChild(g);
+  });
+  $('#planHint').textContent = S.edit ? 'Faites glisser les tables. Modifiez les places ci-dessous, puis enregistrez.' : sel ? `Placement de ${sel.name} (${sel.party} pers., ${sel.time}) : touchez une ou plusieurs tables.` : 'Touchez une réservation dans « Service » (bouton Table) puis une table ici. En bordeaux : table occupée à l’heure choisie.';
+}
+async function assign(t) {
+  const sel = S.day.reservations.find((r) => r.id === S.sel);
+  if (!sel) { toast('Choisissez d’abord une réservation (bouton « Table »)'); return; }
+  const ids = sel.table_ids.includes(t.id) ? sel.table_ids.filter((x) => x !== t.id) : [...sel.table_ids, t.id];
+  await patch(sel, { table_ids: ids });
+}
+function enableDrag(g, t) {
+  const svg = $('#plan'); let start = null;
+  const pt = (e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+  g.onpointerdown = (e) => { start = { p: pt(e), x: t.x, y: t.y }; g.setPointerCapture(e.pointerId); };
+  g.onpointermove = (e) => { if (!start) return; const p = pt(e); t.x = Math.round((start.x + p.x - start.p.x) / 5) * 5; t.y = Math.round((start.y + p.y - start.p.y) / 5) * 5; const ty = S.zone === 'terrasse' ? t.y - 360 : t.y; g.setAttribute('transform', `translate(${t.x + t.w / 2} ${ty + t.h / 2}) rotate(${t.rot || 0})`); };
+  g.onpointerup = () => { start = null; };
+}
+$('#editPlan').onclick = () => {
+  S.edit = !S.edit; $('.planbox').classList.toggle('edit', S.edit); $('#editPlan').textContent = S.edit ? 'Annuler' : 'Modifier le plan'; $('#savePlan').classList.toggle('hidden', !S.edit); $('#tblEdit').classList.toggle('hidden', !S.edit);
+  if (!S.edit) return load();
+  renderTblEdit(); drawPlan();
+};
+function renderTblEdit() {
+  const box = $('#tblEdit');
+  box.innerHTML = S.tables.map((t, i) => `<div class="grid2" style="grid-template-columns:1.2fr 1fr .8fr .9fr 36px;gap:6px;margin-bottom:6px">
+    <input value="${esc(t.label)}" data-i="${i}" data-k="label"><select data-i="${i}" data-k="zone">${['salle', 'comptoir', 'terrasse'].map((z) => `<option ${t.zone === z ? 'selected' : ''}>${z}</option>`).join('')}</select>
+    <input type="number" value="${t.seats}" data-i="${i}" data-k="seats" min="1"><select data-i="${i}" data-k="shape"><option value="rect" ${t.shape === 'rect' ? 'selected' : ''}>carrée</option><option value="round" ${t.shape === 'round' ? 'selected' : ''}>ronde</option></select>
+    <button data-del="${i}" style="font-size:20px">×</button></div>`).join('') + '<button class="btn ghost" id="addTbl">+ Ajouter une table</button>';
+  box.querySelectorAll('[data-k]').forEach((el) => el.onchange = () => { const t = S.tables[el.dataset.i]; t[el.dataset.k] = el.dataset.k === 'seats' ? Number(el.value) : el.value; drawPlan(); });
+  box.querySelectorAll('[data-del]').forEach((el) => el.onclick = () => { S.tables.splice(Number(el.dataset.del), 1); renderTblEdit(); drawPlan(); });
+  $('#addTbl').onclick = () => { const n = S.tables.length + 1; S.tables.push({ id: 'X' + Date.now().toString(36), label: 'N' + n, zone: S.zone === 'terrasse' ? 'terrasse' : 'salle', seats: 2, x: 460, y: S.zone === 'terrasse' ? 600 : 240, w: 60, h: 60, shape: 'rect', rot: 0 }); renderTblEdit(); drawPlan(); };
+}
+$('#savePlan').onclick = async () => { try { await api('admin/tables', { method: 'PUT', body: JSON.stringify(S.tables) }); toast('Plan enregistré'); S.edit = false; $('#editPlan').textContent = 'Modifier le plan'; $('#savePlan').classList.add('hidden'); $('#tblEdit').classList.add('hidden'); load(); } catch (e) { toast(e.message); } };
+
+// ---------- ajout / modif ----------
+$$('#srcSeg button').forEach((b) => b.onclick = () => { S.src = b.dataset.s; $$('#srcSeg button').forEach((x) => x.classList.toggle('on', x === b)); });
+$('#add').onclick = () => openSheet(null);
+$('#fClose').onclick = () => $('#sheet').classList.add('hidden');
+function openSheet(r) {
+  S.editing = r; $('#fMsg').textContent = '';
+  $('#shTitle').textContent = r ? 'Modifier' : 'Nouvelle réservation';
+  $('#srcSeg').classList.toggle('hidden', !!r); $('#fMail').closest('label').classList.toggle('hidden', !!r);
+  const now = new Date(); const nm = Math.ceil((now.getHours() * 60 + now.getMinutes()) / 15) * 15;
+  $('#fDate').value = r ? r.date : S.date; $('#fTime').value = r ? r.time : (S.date === today() && nm > 17 * 60 ? fmt(nm) : '20:00');
+  $('#fParty').value = r ? r.party : 2; $('#fZone').value = r ? r.zone : 'salle';
+  $('#fName').value = r ? r.name : ''; $('#fPhone').value = r ? r.phone || '' : ''; $('#fEmail').value = r ? r.email || '' : '';
+  $('#fNote').value = r ? r.note || '' : ''; $('#fStaff').value = r ? r.staff_note || '' : ''; $('#fMail').checked = false;
+  $('#sheet').classList.remove('hidden');
+}
+$('#fSave').onclick = async () => {
+  const body = { date: $('#fDate').value, time: $('#fTime').value, party: Number($('#fParty').value), zone: $('#fZone').value, name: $('#fName').value, phone: $('#fPhone').value, email: $('#fEmail').value, note: $('#fNote').value, staff_note: $('#fStaff').value };
+  if (!S.editing && !body.name.trim()) body.name = S.src === 'walkin' ? 'Sans résa' : '';
+  try {
+    if (S.editing) await api(`admin/reservations/${S.editing.id}`, { method: 'PATCH', body: JSON.stringify(body) });
+    else { const r = await api('admin/reservations', { method: 'POST', body: JSON.stringify({ ...body, source: S.src, sendMail: $('#fMail').checked }) }); if (r.overbooked) toast('Attention : au-delà de la capacité sur ce créneau'); }
+    $('#sheet').classList.add('hidden'); S.date = body.date; $('#date').value = S.date; await load();
+  } catch (e) { $('#fMsg').textContent = e.message; }
+};
+
+// ---------- réglages ----------
+const DN = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+async function loadSettings() {
+  const c = S.cfg = await api('admin/settings');
+  $('#cSalle').value = c.capacity.salle; $('#cTerr').value = c.capacity.terrasse; $('#cShare').value = Math.round(c.onlineShare * 100); $('#cMax').value = c.maxPartyOnline;
+  $('#cDur').value = c.duration; $('#cStep').value = c.slotStep; $('#cNotice').value = c.minNoticeMin; $('#cHor').value = c.horizonDays; $('#cTm').value = c.terraceMonths.join(','); $('#cFrom').value = c.bookingFrom || '';
+  $('#cClos').value = (c.closures || []).join(', '); $('#cNotif').value = (c.notifyEmails || []).join(', '); $('#cPhone').value = c.phone || '';
+  $('#daysEd').innerHTML = [2, 3, 4, 5, 6, 0, 1].map((i) => { const d = c.days[i]; return `<div class="dayrow" data-d="${i}"><label><input type="checkbox" ${d ? 'checked' : ''}> ${DN[i]}</label>
+    <input type="time" value="${d ? d.firstBooking : '17:00'}" data-k="firstBooking"><input type="time" value="${d ? d.lastBooking : '22:30'}" data-k="lastBooking"></div>`; }).join('') +
+    '<p class="hint">Fermeture : mar–jeu minuit, ven–sam 2h (réglée dans le système, ne sert qu’au calcul).</p>';
+}
+$('#saveSet').onclick = async () => {
+  const c = S.cfg; const days = {};
+  $$('#daysEd .dayrow').forEach((row) => { const i = row.dataset.d; if (!row.querySelector('input[type=checkbox]').checked) { days[i] = null; return; } const g = (k) => row.querySelector(`[data-k=${k}]`).value; days[i] = { open: (c.days[i] && c.days[i].open) || '17:00', close: (c.days[i] && c.days[i].close) || (['5', '6'].includes(i) ? '26:00' : '24:00'), firstBooking: g('firstBooking'), lastBooking: g('lastBooking') }; });
+  const next = { capacity: { salle: Number($('#cSalle').value), terrasse: Number($('#cTerr').value) }, onlineShare: Math.max(0, Math.min(100, Number($('#cShare').value))) / 100, maxPartyOnline: Number($('#cMax').value), duration: Number($('#cDur').value), slotStep: Number($('#cStep').value), minNoticeMin: Number($('#cNotice').value), horizonDays: Number($('#cHor').value), terraceMonths: $('#cTm').value.split(/[,\s]+/).map(Number).filter(Boolean), closures: $('#cClos').value.split(/[,\s]+/).filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x)), notifyEmails: $('#cNotif').value.split(/[,\s]+/).filter((x) => x.includes('@')), phone: $('#cPhone').value, bookingFrom: $('#cFrom').value, days };
+  try { await api('admin/settings', { method: 'PUT', body: JSON.stringify(next) }); toast('Réglages enregistrés'); load(); } catch (e) { toast(e.message); }
+};
+$('#logout').onclick = async () => { await api('admin/logout', { method: 'POST' }).catch(() => {}); showLogin(); };
+boot().then(() => { if ($('#app').classList.contains('hidden')) showLogin(); });
+</script>
+</body>
+</html>
