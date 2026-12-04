@@ -88,7 +88,7 @@ input[type=range]{accent-color:#570724;padding:0;border:0;background:none}
 <body>
 <div id="login" class="login hidden">
   <div class="brand">Olì</div>
-  <div class="f"><select id="lu"></select></div>
+  <div class="f"><input id="lu" placeholder="Identifiant" autocomplete="username" autocapitalize="none"></div>
   <div class="f"><input id="lp" type="password" placeholder="Mot de passe" autocomplete="current-password"></div>
   <button class="btn" id="lgo">Entrer</button>
   <p class="msg" id="lmsg"></p>
@@ -209,10 +209,10 @@ async function boot() {
 }
 function showLogin() {
   $('#app').classList.add('hidden'); $('#login').classList.remove('hidden');
-  const users = ['romain', 'pierre-yves']; $('#lu').innerHTML = users.map((u) => `<option>${u}</option>`).join('');
+  try { $('#lu').value = localStorage.getItem('oli_user') || ''; } catch { }
 }
 $('#lgo').onclick = async () => {
-  try { await api('admin/login', { method: 'POST', body: JSON.stringify({ user: $('#lu').value, password: $('#lp').value }) }); $('#who').textContent = $('#lu').value; showApp(); }
+  try { await api('admin/login', { method: 'POST', body: JSON.stringify({ user: $('#lu').value.trim().toLowerCase(), password: $('#lp').value }) }); try { localStorage.setItem('oli_user', $('#lu').value.trim().toLowerCase()); } catch { } $('#who').textContent = $('#lu').value; showApp(); }
   catch (e) { $('#lmsg').textContent = e.message; }
 };
 $('#lp').onkeydown = (e) => { if (e.key === 'Enter') $('#lgo').click(); };
@@ -267,6 +267,7 @@ function renderService() {
     if (r.status === 'confirmed') { add('Arrivés', () => patch(r, { status: 'seated' }), true); add('No-show', () => patch(r, { status: 'noshow' })); add('Annuler', () => confirm('Annuler ?') && patch(r, { status: 'cancelled' })); }
     if (r.status === 'seated') add('Partis', () => patch(r, { status: 'done' }), true);
     if (['noshow', 'cancelled', 'done', 'seated'].includes(r.status)) add('Rétablir', () => patch(r, { status: 'confirmed' }));
+    if (r.status === 'cancelled') add('Supprimer', async () => { if (!confirm('Supprimer définitivement ?')) return; try { await api(`admin/reservations/${r.id}`, { method: 'DELETE' }); await load(); } catch (e) { toast(e.message); } });
     add('Table', () => { S.sel = r.id; S.zone = r.zone; $$('.tabs button')[1].click(); setZone(r.zone); $('#at').value = r.start_min; drawPlan(); });
     add('Modifier', () => openSheet(r));
     el.onclick = () => { S.sel = S.sel === r.id ? null : r.id; renderService(); };
