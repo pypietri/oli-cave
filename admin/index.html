@@ -34,6 +34,25 @@ input:focus,select:focus,textarea:focus{border-color:var(--ink)}
 .stat{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px}
 .stat b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
 .stat span{font-size:12px;color:var(--soft)}
+/* services */
+.svcs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.svcc{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;text-align:left}
+.svcc .l{font-family:OliHand,cursive;font-size:22px;line-height:1.1}
+.svcc .v{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:4px}
+.svcc .v small{font-size:14px;font-weight:600;color:var(--soft)}
+.gauge{height:6px;border-radius:9px;background:var(--line);margin:8px 0 6px;overflow:hidden}
+.gauge i{display:block;height:100%;background:var(--ink);border-radius:9px}
+.gauge i.full{background:var(--bad)}
+.svcc .s{font-size:12px;color:var(--soft)}
+.svh{display:flex;align-items:baseline;justify-content:space-between;margin:22px 2px 8px}
+.svh h2{margin:0}
+.svh span{font-size:13px;color:var(--soft);font-weight:600}
+.res .quick{display:flex;gap:6px;align-items:center}
+.res .acts{display:none}
+.res.sel .acts{display:flex}
+.svcseg{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.svcseg button{border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px;background:var(--card)}
+.svcseg button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .bars{display:flex;align-items:flex-end;gap:3px;height:64px;margin:14px 0 4px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:8px}
 .bar{flex:1;background:var(--ink);border-radius:3px 3px 0 0;min-height:2px;position:relative}
 .bar.full{background:var(--bad)}
@@ -82,6 +101,11 @@ svg{display:block;width:100%;height:auto;touch-action:pan-y}
 .msg{color:var(--bad);font-size:14px;min-height:1.2em;margin-top:8px}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:20}
 .set h3{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);margin:20px 0 10px}
+.daysEd{display:flex;gap:6px;flex-wrap:wrap}
+.daysEd label{display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:999px;padding:8px 12px;font-weight:600;background:var(--card)}
+.daysEd input{width:18px;height:18px;accent-color:#570724;padding:0}
+.svrow{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr 30px;gap:6px;align-items:center;margin-bottom:6px}
+.svrow input{min-width:0;padding:9px 6px;font-size:15px}
 .dayrow{display:grid;grid-template-columns:64px 1fr 1fr;gap:8px;align-items:center;margin-bottom:6px}
 .dayrow input{min-width:0;padding:9px 8px}
 input[type=range]{accent-color:#570724;padding:0;border:0;background:none}
@@ -117,14 +141,8 @@ input[type=range]{accent-color:#570724;padding:0;border:0;background:none}
 
   <div class="wrap">
     <section id="t-service">
-      <div class="stats">
-        <div class="stat"><b id="sCov">0</b><span>couverts réservés</span></div>
-        <div class="stat"><b id="sRes">0</b><span>réservations</span></div>
-        <div class="stat"><b id="sPeak">0</b><span>pic / <span id="sCap">31</span> places</span></div>
-      </div>
-      <div class="bars" id="bars"></div>
-      <div class="barlbl"><span id="bFrom">17h</span><span id="bTo">00h</span></div>
       <p class="hint" id="closed"></p>
+      <div class="svcs" id="svcCards"></div>
       <div id="list"></div>
     </section>
 
@@ -132,6 +150,7 @@ input[type=range]{accent-color:#570724;padding:0;border:0;background:none}
       <div class="seg" id="zoneSeg" style="margin-bottom:10px">
         <button data-z="salle" class="on">Salle</button><button data-z="terrasse">Terrasse</button>
       </div>
+      <div class="svcseg" id="svcSeg"></div>
       <div class="f"><label>Voir le plan à <b id="atLbl"></b></label><input type="range" id="at" min="1020" max="1440" step="15" value="1200"></div>
       <div class="planbox"><svg id="plan" viewBox="0 0 960 500"></svg></div>
       <p class="hint" id="planLegend" style="text-align:center"></p>
@@ -151,16 +170,19 @@ input[type=range]{accent-color:#570724;padding:0;border:0;background:none}
         <div class="f"><label>Couverts terrasse</label><input type="number" id="cTerr" min="0"></div>
         <div class="f"><label>% réservable en ligne</label><input type="number" id="cShare" min="0" max="100"></div>
         <div class="f"><label>Max personnes en ligne</label><input type="number" id="cMax" min="1"></div>
-        <div class="f"><label>Durée d’une table (min)</label><input type="number" id="cDur" step="15"></div>
         <div class="f"><label>Pas des créneaux (min)</label><input type="number" id="cStep" step="15"></div>
         <div class="f"><label>Délai minimum (min)</label><input type="number" id="cNotice" step="15"></div>
         <div class="f"><label>Réservable jusqu’à (jours)</label><input type="number" id="cHor"></div>
       </div>
       <div class="f"><label>Réservations en ligne ouvertes à partir du</label><input type="date" id="cFrom"></div>
       <div class="f"><label>Mois de terrasse (ex. 4,5,6,7,8,9,10)</label><input id="cTm"></div>
-      <h3>Jours et créneaux réservables</h3>
-      <div class="dayrow" style="font-size:12px;color:var(--soft)"><span></span><span>1re résa</span><span>dernière résa</span></div>
-      <div id="daysEd"></div>
+      <h3>Jours d’ouverture</h3>
+      <div id="daysEd" class="daysEd"></div>
+      <h3>Services</h3>
+      <div class="svrow" style="font-size:12px;color:var(--soft)"><span>nom</span><span>1re résa</span><span>dernière</span><span>fin</span><span></span></div>
+      <div id="svEd"></div>
+      <button class="btn ghost" id="addSv" style="margin-bottom:6px">+ Ajouter un service</button>
+      <p class="hint">La table est libérée à l’heure de fin du service : le 2e service peut réutiliser les mêmes tables.</p>
       <h3>Fermetures exceptionnelles / privatisations</h3>
       <div class="f"><input id="cClos" placeholder="2027-05-01, 2027-08-15"></div>
       <h3>Notifications</h3>
@@ -238,46 +260,48 @@ async function load() {
 }
 setInterval(() => { if (!document.hidden && !$('#app').classList.contains('hidden') && $('#sheet').classList.contains('hidden') && !S.edit) load().catch(() => {}); }, 30000);
 
+function svcOf(r, svcs) { return svcs.findIndex((sv) => r.start_min >= toMin(sv.first) - 60 && r.start_min < toMin(sv.end)); }
 function renderService() {
-  const d = S.day, live = d.reservations.filter((r) => ['confirmed', 'seated', 'done'].includes(r.status));
-  $('#sCov').textContent = live.reduce((a, r) => a + r.party, 0);
-  $('#sRes').textContent = live.length;
-  const day = d.day || { open: '17:00', close: '24:00' };
-  const from = toMin(day.open), to = toMin(day.close);
-  const cap = d.capacity.salle;
-  $('#sCap').textContent = cap;
-  let peak = 0; const bars = [];
-  for (let t = from; t < to; t += 30) {
-    const load = live.filter((r) => r.zone === 'salle' && r.start_min <= t && r.start_min + r.duration > t).reduce((a, r) => a + r.party, 0);
-    peak = Math.max(peak, load); bars.push(load);
-  }
-  $('#sPeak').textContent = peak;
-  $('#bars').innerHTML = bars.map((v) => `<div class="bar ${v >= cap ? 'full' : ''}" style="height:${Math.min(100, (v / cap) * 100)}%" title="${v}"></div>`).join('');
-  $('#bFrom').textContent = fmt(from).replace(':00', 'h'); $('#bTo').textContent = fmt(to).replace(':00', 'h');
-  $('#closed').textContent = d.open ? '' : 'Jour fermé (réservations en ligne désactivées).';
+  const d = S.day, svcs = d.services || [];
+  const cap = d.capacity.salle + (d.terrace ? d.capacity.terrasse : 0);
+  $('#closed').textContent = d.open ? '' : 'Jour fermé : pas de résa en ligne ce jour-là (vous pouvez quand même en ajouter).';
+  const groups = svcs.map((sv) => ({ sv, items: [] })); const other = { sv: { label: 'Hors service' }, items: [] };
+  d.reservations.forEach((r) => { const i = svcOf(r, svcs); (i >= 0 ? groups[i] : other).items.push(r); });
+  if (other.items.length) groups.push(other);
+  const live = (arr) => arr.filter((r) => ['confirmed', 'seated', 'done'].includes(r.status));
+  $('#svcCards').innerHTML = groups.filter((g) => g.sv.first).map((g, i) => { const l = live(g.items), cov = l.reduce((a, r) => a + r.party, 0), todo = l.filter((r) => !r.table_ids.length && r.status !== 'done').length;
+    return `<button class="svcc" data-g="${i}"><div class="l">${esc(g.sv.label)}</div><div class="v">${cov}<small> / ${cap} couverts</small></div><div class="gauge"><i class="${cov >= cap ? 'full' : ''}" style="width:${Math.min(100, cov / cap * 100)}%"></i></div><div class="s">${l.length} résa${l.length > 1 ? 's' : ''}${todo ? ` · ${todo} sans table` : ''}</div></button>`; }).join('');
+  $$('#svcCards .svcc').forEach((b) => b.onclick = () => document.getElementById('g' + b.dataset.g)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   const list = $('#list');
-  if (!d.reservations.length) { list.innerHTML = '<p class="hint">Aucune réservation pour ce jour.</p>'; return; }
+  if (!d.reservations.length) { list.innerHTML = '<p class="hint" style="margin-top:16px">Aucune réservation ce jour-là.</p>'; return; }
   list.innerHTML = '';
-  d.reservations.forEach((r) => {
-    const el = document.createElement('div');
-    el.className = `res ${r.status} ${S.sel === r.id ? 'sel' : ''}`;
-    const tb = r.table_ids.length ? ' · table ' + r.table_ids.join('+') : '';
-    el.innerHTML = `<div class="t">${r.time.replace(':', 'h')}</div>
-      <div><div class="n">${esc(r.name)}</div>
-      <div class="meta"><span class="tag ${r.status}">${LBL[r.status]}</span>${r.zone === 'terrasse' ? '<span class="tag terrasse">terrasse</span>' : ''}${SRC[r.source] || ''}${tb}
-      ${r.phone ? `<br><a href="tel:${esc(r.phone)}">${esc(r.phone)}</a>` : ''}${r.note ? `<br>« ${esc(r.note)} »` : ''}${r.staff_note ? `<br>🔒 ${esc(r.staff_note)}` : ''}</div></div>
-      <div class="p">${r.party}</div>
-      <div class="acts"></div>`;
-    const acts = el.querySelector('.acts');
-    const add = (txt, fn, pri) => { const b = document.createElement('button'); b.textContent = txt; if (pri) b.className = 'pri'; b.onclick = (e) => { e.stopPropagation(); fn(); }; acts.appendChild(b); };
-    if (r.status === 'confirmed') { add('Arrivés', () => patch(r, { status: 'seated' }), true); add('No-show', () => patch(r, { status: 'noshow' })); add('Annuler', () => confirm('Annuler ?') && patch(r, { status: 'cancelled' })); }
-    if (r.status === 'seated') add('Partis', () => patch(r, { status: 'done' }), true);
-    if (['noshow', 'cancelled', 'done', 'seated'].includes(r.status)) add('Rétablir', () => patch(r, { status: 'confirmed' }));
-    if (r.status === 'cancelled') add('Supprimer', async () => { if (!confirm('Supprimer définitivement ?')) return; try { await api(`admin/reservations/${r.id}`, { method: 'DELETE' }); await load(); } catch (e) { toast(e.message); } });
-    add('Table', () => { S.sel = r.id; S.zone = r.zone; $$('.tabs button')[1].click(); setZone(r.zone); $('#at').value = r.start_min; drawPlan(); });
-    add('Modifier', () => openSheet(r));
-    el.onclick = () => { S.sel = S.sel === r.id ? null : r.id; renderService(); };
-    list.appendChild(el);
+  groups.forEach((g, gi) => {
+    if (!g.items.length) return;
+    const l = live(g.items);
+    const h = document.createElement('div'); h.className = 'svh'; h.id = 'g' + gi;
+    h.innerHTML = `<h2>${esc(g.sv.label)}</h2><span>${g.sv.first ? g.sv.first.replace(':', 'h') + '–' + g.sv.end.replace(':', 'h') + ' · ' : ''}${l.reduce((a, r) => a + r.party, 0)} couverts</span>`;
+    list.appendChild(h);
+    g.items.forEach((r) => {
+      const el = document.createElement('div');
+      el.className = `res ${r.status} ${S.sel === r.id ? 'sel' : ''}`;
+      const tb = r.table_ids.length ? r.table_ids.map((id) => (S.tables.find((t) => t.id === id) || {}).label || id).join('+') : '';
+      el.innerHTML = `<div class="t">${r.time.replace(':', 'h')}</div>
+        <div><div class="n">${esc(r.name)}</div>
+        <div class="meta">${r.status !== 'confirmed' ? `<span class="tag ${r.status}">${LBL[r.status]}</span>` : ''}${r.zone === 'terrasse' ? '<span class="tag terrasse">terrasse</span>' : ''}${tb ? `<b>table ${esc(tb)}</b>` : '<span style="color:var(--warn)">sans table</span>'}${r.note ? ` · « ${esc(r.note)} »` : ''}
+        ${S.sel === r.id ? `<br>${SRC[r.source] || ''}${r.phone ? ` · <a href="tel:${esc(r.phone)}">${esc(r.phone)}</a>` : ''}${r.email ? ` · ${esc(r.email)}` : ''}${r.staff_note ? `<br>🔒 ${esc(r.staff_note)}` : ''}` : ''}</div></div>
+        <div class="p">${r.party}</div>
+        <div class="acts"></div>`;
+      const acts = el.querySelector('.acts');
+      const add = (txt, fn, pri) => { const b = document.createElement('button'); b.textContent = txt; if (pri) b.className = 'pri'; b.onclick = (e) => { e.stopPropagation(); fn(); }; acts.appendChild(b); };
+      if (r.status === 'confirmed') { add('Arrivés', () => patch(r, { status: 'seated' }), true); add('No-show', () => patch(r, { status: 'noshow' })); add('Annuler', () => confirm('Annuler ?') && patch(r, { status: 'cancelled' })); }
+      if (r.status === 'seated') add('Partis', () => patch(r, { status: 'done' }), true);
+      if (['noshow', 'cancelled', 'done', 'seated'].includes(r.status)) add('Rétablir', () => patch(r, { status: 'confirmed' }));
+      if (r.status === 'cancelled') add('Supprimer', async () => { if (!confirm('Supprimer définitivement ?')) return; try { await api(`admin/reservations/${r.id}`, { method: 'DELETE' }); await load(); } catch (e) { toast(e.message); } });
+      add('Table', () => { S.sel = r.id; S.zone = r.zone; $$('.tabs button')[1].click(); setZone(r.zone); $('#at').value = r.start_min; drawPlan(); });
+      add('Modifier', () => openSheet(r));
+      el.onclick = () => { S.sel = S.sel === r.id ? null : r.id; renderService(); };
+      list.appendChild(el);
+    });
   });
 }
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -296,6 +320,9 @@ function activeAt(at) { return S.day.reservations.filter((r) => ['confirmed', 's
 function drawPlan() {
   if (!S.day) return;
   const at = Number($('#at').value); $('#atLbl').textContent = fmt(at).replace(':', 'h');
+  const svs = S.day.services || [];
+  $('#svcSeg').innerHTML = svs.map((sv, i) => { const on = at >= (i ? toMin(svs[i - 1].end) : 0) && at < toMin(sv.end); return `<button data-t="${toMin(sv.first) + 30}" class="${on ? 'on' : ''}">${esc(sv.label)}</button>`; }).join('');
+  $$('#svcSeg button').forEach((b) => b.onclick = () => { $('#at').value = b.dataset.t; drawPlan(); });
   const day = S.day.day || { open: '17:00', close: '24:00' }; $('#at').min = toMin(day.open); $('#at').max = toMin(day.close) - 15;
   const busy = new Map();
   S.day.reservations.filter((r) => ['confirmed', 'seated'].includes(r.status) && r.start_min <= at && r.start_min + r.duration > at).forEach((r) => r.table_ids.forEach((t) => busy.set(t, r)));
@@ -418,16 +445,21 @@ const DN = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
 async function loadSettings() {
   const c = S.cfg = await api('admin/settings');
   $('#cSalle').value = c.capacity.salle; $('#cTerr').value = c.capacity.terrasse; $('#cShare').value = Math.round(c.onlineShare * 100); $('#cMax').value = c.maxPartyOnline;
-  $('#cDur').value = c.duration; $('#cStep').value = c.slotStep; $('#cNotice').value = c.minNoticeMin; $('#cHor').value = c.horizonDays; $('#cTm').value = c.terraceMonths.join(','); $('#cFrom').value = c.bookingFrom || '';
+  $('#cStep').value = c.slotStep; $('#cNotice').value = c.minNoticeMin; $('#cHor').value = c.horizonDays; $('#cTm').value = c.terraceMonths.join(','); $('#cFrom').value = c.bookingFrom || '';
   $('#cClos').value = (c.closures || []).join(', '); $('#cNotif').value = (c.notifyEmails || []).join(', '); $('#cPhone').value = c.phone || '';
-  $('#daysEd').innerHTML = [2, 3, 4, 5, 6, 0, 1].map((i) => { const d = c.days[i]; return `<div class="dayrow" data-d="${i}"><label><input type="checkbox" ${d ? 'checked' : ''}> ${DN[i]}</label>
-    <input type="time" value="${d ? d.firstBooking : '17:00'}" data-k="firstBooking"><input type="time" value="${d ? d.lastBooking : '22:30'}" data-k="lastBooking"></div>`; }).join('') +
-    '<p class="hint">Fermeture : mar–jeu minuit, ven–sam 2h (réglée dans le système, ne sert qu’au calcul).</p>';
+  $('#daysEd').innerHTML = [2, 3, 4, 5, 6, 0, 1].map((i) => `<label><input type="checkbox" data-d="${i}" ${c.days[i] ? 'checked' : ''}>${DN[i]}</label>`).join('');
+  S.svEdit = JSON.parse(JSON.stringify(c.services || [])); renderSv();
 }
+function renderSv() {
+  $('#svEd').innerHTML = S.svEdit.map((sv, i) => `<div class="svrow"><input value="${esc(sv.label)}" data-i="${i}" data-k="label"><input type="time" step="900" value="${sv.first}" data-i="${i}" data-k="first"><input type="time" step="900" value="${sv.last}" data-i="${i}" data-k="last"><input type="time" step="900" value="${sv.end}" data-i="${i}" data-k="end"><button data-x="${i}" style="font-size:20px">×</button></div>`).join('');
+  $$('#svEd [data-k]').forEach((el) => el.onchange = () => { S.svEdit[el.dataset.i][el.dataset.k] = el.value; });
+  $$('#svEd [data-x]').forEach((el) => el.onclick = () => { S.svEdit.splice(Number(el.dataset.x), 1); renderSv(); });
+}
+$('#addSv').onclick = () => { S.svEdit.push({ label: 'Service ' + (S.svEdit.length + 1), first: '19:00', last: '19:30', end: '21:00' }); renderSv(); };
 $('#saveSet').onclick = async () => {
   const c = S.cfg; const days = {};
-  $$('#daysEd .dayrow').forEach((row) => { const i = row.dataset.d; if (!row.querySelector('input[type=checkbox]').checked) { days[i] = null; return; } const g = (k) => row.querySelector(`[data-k=${k}]`).value; days[i] = { open: (c.days[i] && c.days[i].open) || '17:00', close: (c.days[i] && c.days[i].close) || (['5', '6'].includes(i) ? '26:00' : '24:00'), firstBooking: g('firstBooking'), lastBooking: g('lastBooking') }; });
-  const next = { capacity: { salle: Number($('#cSalle').value), terrasse: Number($('#cTerr').value) }, onlineShare: Math.max(0, Math.min(100, Number($('#cShare').value))) / 100, maxPartyOnline: Number($('#cMax').value), duration: Number($('#cDur').value), slotStep: Number($('#cStep').value), minNoticeMin: Number($('#cNotice').value), horizonDays: Number($('#cHor').value), terraceMonths: $('#cTm').value.split(/[,\s]+/).map(Number).filter(Boolean), closures: $('#cClos').value.split(/[,\s]+/).filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x)), notifyEmails: $('#cNotif').value.split(/[,\s]+/).filter((x) => x.includes('@')), phone: $('#cPhone').value, bookingFrom: $('#cFrom').value, days };
+  $$('#daysEd input').forEach((cb) => { const i = cb.dataset.d; days[i] = cb.checked ? (c.days[i] || { open: '17:00', close: ['5', '6'].includes(i) ? '26:00' : '24:00' }) : null; });
+  const next = { capacity: { salle: Number($('#cSalle').value), terrasse: Number($('#cTerr').value) }, onlineShare: Math.max(0, Math.min(100, Number($('#cShare').value))) / 100, maxPartyOnline: Number($('#cMax').value), slotStep: Number($('#cStep').value), minNoticeMin: Number($('#cNotice').value), horizonDays: Number($('#cHor').value), terraceMonths: $('#cTm').value.split(/[,\s]+/).map(Number).filter(Boolean), closures: $('#cClos').value.split(/[,\s]+/).filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x)), notifyEmails: $('#cNotif').value.split(/[,\s]+/).filter((x) => x.includes('@')), phone: $('#cPhone').value, bookingFrom: $('#cFrom').value, days, services: S.svEdit.filter((x) => x.label && x.first && x.last && x.end) };
   try { await api('admin/settings', { method: 'PUT', body: JSON.stringify(next) }); toast('Réglages enregistrés'); load(); } catch (e) { toast(e.message); }
 };
 $('#logout').onclick = async () => { await api('admin/logout', { method: 'POST' }).catch(() => {}); showLogin(); };
